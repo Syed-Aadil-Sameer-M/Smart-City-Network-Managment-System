@@ -1,0 +1,13 @@
+project_id = "scnms"
+
+[functions.demo-accounts]
+verify_jwt = false
+
+[functions.simulate-telemetry]
+verify_jwt = true
+
+[functions.sla-tick]
+verify_jwt = true
+
+[functions.admin-create-user]
+verify_jwt = true

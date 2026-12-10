@@ -1,0 +1,21 @@
+{
+  "projectId": "73532946",
+  "functions": {
+    "admin-create-user": {
+      "hasChanged": false,
+      "hash": "497032d5ff7e7b2e745b0613494d753c4bdab1f8b266f85bd5e25c6c95091dfb"
+    },
+    "demo-accounts": {
+      "hasChanged": false,
+      "hash": "6dd560d897014de2dfdb6974fc3721979c7a4b13c2992e1a15110c71b8c80436"
+    },
+    "simulate-telemetry": {
+      "hasChanged": false,
+      "hash": "4e0de29f72a4e2322670fb8b3bd418489870b5f32b482db66eb5eb001c23e05f"
+    },
+    "sla-tick": {
+      "hasChanged": false,
+      "hash": "c6a096d6c69fd850ab06931cfb25d57b8bf491e8cf7f743f650a13ad07d92a67"
+    }
+  }
+}
