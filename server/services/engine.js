@@ -115,6 +115,30 @@ async function pickBestTeam(departmentId, wardId) {
   return String(teams[0]._id);
 }
 
+async function resolveZoneId({ ward_id = null, asset_id = null, device_id = null } = {}) {
+  if (ward_id) {
+    const w = await Ward.findById(ward_id).select('zone_id');
+    if (w?.zone_id) return String(w.zone_id);
+  }
+  if (asset_id) {
+    const a = await Asset.findById(asset_id).select('zone_id ward_id');
+    if (a?.zone_id) return String(a.zone_id);
+    if (a?.ward_id) {
+      const w = await Ward.findById(a.ward_id).select('zone_id');
+      if (w?.zone_id) return String(w.zone_id);
+    }
+  }
+  if (device_id) {
+    const d = await IotDevice.findById(device_id).select('zone_id ward_id');
+    if (d?.zone_id) return String(d.zone_id);
+    if (d?.ward_id) {
+      const w = await Ward.findById(d.ward_id).select('zone_id');
+      if (w?.zone_id) return String(w.zone_id);
+    }
+  }
+  return null;
+}
+
 export async function reportIncident({
   title,
   description = null,
@@ -124,12 +148,14 @@ export async function reportIncident({
   asset_id = null,
   device_id = null,
   ward_id = null,
+  zone_id = null,
   lat = null,
   lng = null,
   actor_id = null,
 }) {
   const sev = severity || 'medium';
   const deptId = await getIncidentDepartmentId(incident_type);
+  const resolvedZoneId = zone_id || (await resolveZoneId({ ward_id, asset_id, device_id }));
   const slaDue = new Date(Date.now() + slaHours(sev) * 3600 * 1000);
   const code = await nextCode('incident', 'INC');
 
@@ -144,6 +170,7 @@ export async function reportIncident({
     asset_id: asset_id || null,
     device_id: device_id || null,
     ward_id: ward_id || null,
+    zone_id: resolvedZoneId,
     department_id: deptId,
     lat: lat ?? null,
     lng: lng ?? null,
@@ -193,6 +220,7 @@ export async function reportIncident({
       asset_id: asset_id || null,
       team_id: teamId,
       department_id: deptId,
+      zone_id: resolvedZoneId,
       ward_id: ward_id || null,
       due_at: slaDue,
       created_by_profile: actor_id || null,
@@ -518,6 +546,7 @@ export async function convertComplaint(complaintId, actorId = null) {
     severity: 'medium',
     source: 'citizen',
     ward_id: c.ward_id,
+    zone_id: c.zone_id,
     lat: c.lat,
     lng: c.lng,
     actor_id: actorId,
@@ -577,9 +606,52 @@ export async function generateRecommendations() {
   return count;
 }
 
-export async function getGeoPoints(table) {
+function buildScopeMongoQuery(scope, table) {
+  if (!scope || scope.level === 'city') return {};
+  if (scope.level === 'citizen') return { _id: null };
+
+  const ors = [];
+  if (scope.zone_id) {
+    const zoneClauses = [{ zone_id: scope.zone_id }];
+    if (Array.isArray(scope.zone_ward_ids) && scope.zone_ward_ids.length > 0) {
+      zoneClauses.push({ ward_id: { $in: scope.zone_ward_ids } });
+    }
+    ors.push(...zoneClauses);
+  }
+
+  const query = {};
+  if (ors.length > 0) {
+    query.$or = ors;
+  }
+
+  if (scope.department_id && ['assets', 'incidents', 'work_orders', 'teams'].includes(table)) {
+    query.department_id = scope.department_id;
+  }
+
+  if (scope.level === 'field') {
+    const fieldOrs = [];
+    if (Array.isArray(scope.team_ids) && scope.team_ids.length > 0) {
+      if (table === 'incidents') fieldOrs.push({ assigned_team_id: { $in: scope.team_ids } });
+      if (table === 'work_orders') fieldOrs.push({ team_id: { $in: scope.team_ids } });
+    }
+    if (scope.ward_id) fieldOrs.push({ ward_id: scope.ward_id });
+    if (scope.department_id && ['assets', 'incidents', 'work_orders'].includes(table)) {
+      fieldOrs.push({ department_id: scope.department_id });
+    }
+    if (table === 'incidents') fieldOrs.push({ reported_by_profile: scope.user_id });
+    if (table === 'work_orders') fieldOrs.push({ assigned_profile_id: scope.user_id });
+    if (fieldOrs.length > 0) {
+      return { $and: [query, { $or: fieldOrs }] };
+    }
+  }
+
+  return query;
+}
+
+export async function getGeoPoints(table, scope = null) {
+  const scopeFilter = buildScopeMongoQuery(scope, table);
   if (table === 'assets') {
-    const rows = await Asset.find({ lat: { $ne: null }, lng: { $ne: null } });
+    const rows = await Asset.find({ ...scopeFilter, lat: { $ne: null }, lng: { $ne: null } });
     return rows.map((a) => ({
       id: String(a._id),
       label: `${a.asset_code} - ${a.name}`,
@@ -589,7 +661,7 @@ export async function getGeoPoints(table) {
     }));
   }
   if (table === 'incidents') {
-    const rows = await Incident.find({ lat: { $ne: null }, lng: { $ne: null } });
+    const rows = await Incident.find({ ...scopeFilter, lat: { $ne: null }, lng: { $ne: null } });
     return rows.map((i) => ({
       id: String(i._id),
       label: `${i.code} - ${i.title}`,
@@ -599,7 +671,7 @@ export async function getGeoPoints(table) {
     }));
   }
   if (table === 'complaints') {
-    const rows = await Complaint.find({ lat: { $ne: null }, lng: { $ne: null } });
+    const rows = await Complaint.find({ ...scopeFilter, lat: { $ne: null }, lng: { $ne: null } });
     return rows.map((c) => ({
       id: String(c._id),
       label: `${c.code} - ${c.title}`,
@@ -609,7 +681,7 @@ export async function getGeoPoints(table) {
     }));
   }
   if (table === 'iot_devices') {
-    const rows = await IotDevice.find({ lat: { $ne: null }, lng: { $ne: null } });
+    const rows = await IotDevice.find({ ...scopeFilter, lat: { $ne: null }, lng: { $ne: null } });
     return rows.map((d) => ({
       id: String(d._id),
       label: `${d.device_code} - ${d.name}`,
@@ -621,15 +693,23 @@ export async function getGeoPoints(table) {
   throw new Error(`unsupported table ${table}`);
 }
 
-export async function getCommandCenterStats() {
+export async function getCommandCenterStats(scope = null) {
+  const assetFilter = buildScopeMongoQuery(scope, 'assets');
+  const incFilter = buildScopeMongoQuery(scope, 'incidents');
+  const woFilter = buildScopeMongoQuery(scope, 'work_orders');
+  const devFilter = buildScopeMongoQuery(scope, 'iot_devices');
+  const cmpFilter = buildScopeMongoQuery(scope, 'complaints');
+  const wardFilter = scope?.zone_id ? { zone_id: scope.zone_id } : {};
+  const deptFilter = scope?.department_id ? { _id: scope.department_id } : {};
+
   const [assets, incidents, workOrders, devices, complaints, wards, departments] = await Promise.all([
-    Asset.find(),
-    Incident.find(),
-    WorkOrder.find(),
-    IotDevice.find(),
-    Complaint.find(),
-    Ward.find().sort({ ward_number: 1 }),
-    Department.find().sort({ code: 1 }),
+    Asset.find(assetFilter),
+    Incident.find(incFilter),
+    WorkOrder.find(woFilter),
+    IotDevice.find(devFilter),
+    Complaint.find(cmpFilter),
+    Ward.find(wardFilter).sort({ ward_number: 1 }),
+    Department.find(deptFilter).sort({ code: 1 }),
   ]);
 
   const closedStatuses = new Set(['resolved', 'verified', 'closed']);
@@ -637,12 +717,22 @@ export async function getCommandCenterStats() {
   const todayStr = new Date().toISOString().slice(0, 10);
 
   const dayAgo = new Date(Date.now() - 24 * 3600 * 1000);
+  const scopedDeviceIds = devices.map((d) => String(d._id));
+  const readingMatch = scope && scope.level !== 'city'
+    ? { device_id: { $in: scopedDeviceIds } }
+    : {};
+
   const anomalies24h = await SensorReading.countDocuments({
+    ...readingMatch,
     is_anomaly: true,
     recorded_at: { $gt: dayAgo },
   });
 
-  const latestReadingsArr = await SensorReading.aggregate([
+  const latestPipeline = [];
+  if (scope && scope.level !== 'city') {
+    latestPipeline.push({ $match: readingMatch });
+  }
+  latestPipeline.push(
     { $sort: { recorded_at: -1 } },
     {
       $group: {
@@ -652,8 +742,9 @@ export async function getCommandCenterStats() {
         unit: { $first: '$unit' },
         recorded_at: { $first: '$recorded_at' },
       },
-    },
-  ]);
+    }
+  );
+  const latestReadingsArr = await SensorReading.aggregate(latestPipeline);
 
   const latestReadings = {};
   for (const r of latestReadingsArr) {

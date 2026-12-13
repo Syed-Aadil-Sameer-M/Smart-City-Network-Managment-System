@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { TrendingUp, Wrench, AlertTriangle, BarChart3, MapPin, ShieldCheck } from 'lucide-react';
+import { TrendingUp, Wrench, AlertTriangle, ShieldCheck } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
   PieChart, Pie, Cell,
@@ -15,7 +15,7 @@ interface DeptPerf { code: string; name: string; resolved: number; breached: num
 interface WardStat { ward: number; name: string; incidents: number; resolved: number }
 
 export function Analytics() {
-  const { profile } = useAuth();
+  useAuth();
   const [recs, setRecs] = useState<Recommendation[]>([]);
   const [assetRisks, setAssetRisks] = useState<AssetRisk[]>([]);
   const [deptPerf, setDeptPerf] = useState<DeptPerf[]>([]);
@@ -72,7 +72,7 @@ export function Analytics() {
     setLoading(false);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { load(); }, []);
 
   const generate = async () => {
     setGenBusy(true);

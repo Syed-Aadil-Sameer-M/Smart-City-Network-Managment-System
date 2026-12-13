@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth';
 const CATEGORIES = ['water', 'electricity', 'traffic', 'waste', 'environment', 'roads', 'streetlight', 'other'];
 
 export function CitizenServices() {
-  const { profile, isStaff } = useAuth();
+  const { profile, isStaff, hasPermission } = useAuth();
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [wards, setWards] = useState<Ward[]>([]);
   const [loading, setLoading] = useState(true);
@@ -109,10 +109,12 @@ export function CitizenServices() {
     { key: 'created_at', header: 'Submitted', render: (c) => <span className="text-xs">{new Date(c.created_at).toLocaleDateString()}</span>, sortValue: (c) => c.created_at },
     { key: 'actions', header: '', render: (c) => (
         <div className="flex gap-1.5">
-          {isStaff && ['submitted', 'reopened'].includes(c.status) && (
+          {isStaff && hasPermission('complaints.triage') && ['submitted', 'reopened'].includes(c.status) && (
             <>
               <button onClick={() => triage(c)} className="text-primary-600 hover:underline text-xs font-medium">Convert</button>
-              <button onClick={() => setRejecting(c)} className="text-red-500 hover:underline text-xs">Reject</button>
+              {hasPermission('complaints.reject') && (
+                <button onClick={() => setRejecting(c)} className="text-red-500 hover:underline text-xs">Reject</button>
+              )}
             </>
           )}
           {!isStaff && c.status === 'resolved' && (

@@ -54,6 +54,7 @@ Deno.serve(async (req: Request) => {
         email_confirm: true,
       });
 
+      let userId: string;
       if (createErr) {
         // user may exist in auth.users but without a profile row
         const { data: listData } = await supabase.auth.admin.listUsers();
@@ -62,9 +63,9 @@ Deno.serve(async (req: Request) => {
           results.push({ email: acct.email, status: `error: ${createErr.message}` });
           continue;
         }
-        var userId = found.id;
+        userId = found.id;
       } else {
-        var userId = created!.user!.id;
+        userId = created!.user!.id;
       }
 
       let deptId: string | null = null;

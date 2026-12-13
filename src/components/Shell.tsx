@@ -1,22 +1,26 @@
 import { useEffect, useState, ReactNode } from 'react';
 import * as Icons from 'lucide-react';
-import { NAV_ITEMS, NavItem, usePerms } from '../lib/navigation';
+import { NAV_ITEMS, usePerms } from '../lib/navigation';
 import { useAuth } from '../lib/auth';
 import { NotificationBell } from './NotificationBell';
 
-const GROUPS = ['Operations', 'Assets & Monitoring', 'Response & Maintenance', 'Public & Insights'];
+const GROUPS = ['Operations', 'Assets & Monitoring', 'Response & Maintenance', 'Inter-Zone Operations', 'Public & Insights'];
 
 function NavIcon({ name, size = 17 }: { name: string; size?: number }) {
   const Cmp = (Icons as unknown as Record<string, React.ComponentType<{ size?: number }>>)[name];
   return Cmp ? <Cmp size={size} /> : <Icons.Circle size={size} />;
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, currentTab = 'command' }: { children: ReactNode; currentTab?: string }) {
   const { profile, signOut } = useAuth();
   const { canSee } = usePerms();
   const [open, setOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
-  const [current, setCurrent] = useState('');
+  const [current, setCurrent] = useState(currentTab);
+
+  useEffect(() => {
+    setCurrent(currentTab);
+  }, [currentTab]);
 
   useEffect(() => {
     const handler = (e: Event) => {

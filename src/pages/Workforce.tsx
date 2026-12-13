@@ -32,7 +32,7 @@ export function Workforce() {
     setLoading(false);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { load(); }, []);
 
   const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? '—';
   const teamMembers = (teamId: string | null) => members.filter((m) => m.team_id === teamId);

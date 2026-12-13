@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Siren, Clock, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Siren, Clock, ShieldAlert, ArrowLeftRight } from 'lucide-react';
 import { supabase, Incident } from '../lib/supabase';
 import { Panel, StatCard, SeverityChip, StatusChip, Loading, ErrorState, EmptyState, DataTable, Column } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -23,7 +23,7 @@ export function EmergencyOps() {
     setLoading(false);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { load(); }, []);
 
   if (loading) return <Loading />;
   if (error) return <ErrorState message={error} retry={load} />;
@@ -52,6 +52,14 @@ export function EmergencyOps() {
 
   return (
     <div className="space-y-5">
+      {profile?.permissions?.includes('op_requests.create') && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-primary-100 bg-primary-50 p-4">
+          <div className="text-sm text-slate-700">Request operational support from another zone.</div>
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('scnms-navigate', { detail: { tab: 'oprequests' } }))} className="btn-primary shrink-0">
+            <ArrowLeftRight size={15} /> Send Operation Request
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Active emergencies" value={active.length} tone="red" icon={<Siren size={18} />} />
         <StatCard label="Critical severity" value={critical.length} tone="red" icon={<AlertTriangle size={18} />} />

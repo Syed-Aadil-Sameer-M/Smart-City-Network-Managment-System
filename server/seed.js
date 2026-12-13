@@ -3,75 +3,229 @@ import {
   Asset,
   AssetDependency,
   AutomationRule,
+  Complaint,
   Department,
   EnvironmentalReading,
   Incident,
   IotDevice,
+  Organization,
   Profile,
+  SensorReading,
   Team,
+  TeamMember,
   TrafficRecord,
   Vehicle,
   Ward,
+  WorkOrder,
+  Zone,
+  nextCode,
 } from './models/index.js';
 import { reportIncident } from './services/engine.js';
 
+const WARD_ZONE_MAP = {
+  1: 'ZN-CENTRAL',
+  2: 'ZN-CENTRAL',
+  3: 'ZN-CENTRAL',
+  5: 'ZN-CENTRAL',
+  4: 'ZN-EAST',
+  7: 'ZN-SOUTH',
+  9: 'ZN-SOUTH',
+  15: 'ZN-SOUTH',
+  11: 'ZN-NORTH',
+  39: 'ZN-NORTH',
+};
+
+const DESIGNATION_BY_ROLE = {
+  super_admin: 'Chief Systems & Network Administrator',
+  commissioner: 'Municipal Commissioner',
+  zone_admin: 'Zonal Commissioner / Zone Administrator',
+  department_head: 'Department Head',
+  operations_controller: 'Command Center Operations Controller',
+  supervisor: 'Field Operations Supervisor',
+  field_officer: 'Field Operations Officer',
+  maintenance_engineer: 'Infrastructure Maintenance Engineer',
+  iot_admin: 'IoT Telemetry & Network Administrator',
+  data_analyst: 'Urban Data & SLA Analyst',
+  citizen: 'Registered Citizen',
+};
+
 export async function seedDatabase() {
+  let org = await Organization.findOne({ code: 'MMC' });
+  if (!org) {
+    org = await Organization.create({
+      code: 'MMC',
+      name: 'Mysuru Municipal Corporation',
+      city: 'Mysuru',
+      state: 'Karnataka',
+      contact_email: 'commissioner@mysuru.city.gov.in',
+      is_active: true,
+    });
+  }
+  const orgId = String(org._id);
+
+  if ((await Zone.countDocuments()) === 0) {
+    await Zone.insertMany([
+      {
+        code: 'ZN-CENTRAL',
+        name: 'Central Heritage Zone',
+        description: 'Devaraja, Krishnaraja, Chamaraja & Banumaiah core civic wards',
+        organization_id: orgId,
+      },
+      {
+        code: 'ZN-NORTH',
+        name: 'North Industrial Zone',
+        description: 'Hebbal Industrial Area & Rajiv Nagar utility corridor',
+        organization_id: orgId,
+      },
+      {
+        code: 'ZN-SOUTH',
+        name: 'South Residential Zone',
+        description: 'Kuvempunagar, J.P. Nagar & Vidyaranya residential wards',
+        organization_id: orgId,
+      },
+      {
+        code: 'ZN-EAST',
+        name: 'East Civic Zone',
+        description: 'Narasimharaja & eastern drainage corridor',
+        organization_id: orgId,
+      },
+    ]);
+  }
+  const zones = new Map((await Zone.find()).map((z) => [z.code, String(z._id)]));
+
   const deptCount = await Department.countDocuments();
   if (deptCount === 0) {
     await Department.insertMany([
-      { code: 'WTR', name: 'Water Supply & Sewerage', contact_email: 'water@mysuru.city.gov.in', sla_hours_default: 12 },
-      { code: 'ELE', name: 'Electricity & Streetlights', contact_email: 'power@mysuru.city.gov.in', sla_hours_default: 8 },
-      { code: 'TRF', name: 'Traffic & Transport', contact_email: 'traffic@mysuru.city.gov.in', sla_hours_default: 6 },
-      { code: 'WST', name: 'Solid Waste Management', contact_email: 'waste@mysuru.city.gov.in', sla_hours_default: 24 },
-      { code: 'ENV', name: 'Environment & Pollution Control', contact_email: 'env@mysuru.city.gov.in', sla_hours_default: 48 },
-      { code: 'PWD', name: 'Public Works & Drainage', contact_email: 'pwd@mysuru.city.gov.in', sla_hours_default: 24 },
+      { code: 'WTR', name: 'Water Supply & Sewerage', organization_id: orgId, contact_email: 'water@mysuru.city.gov.in', sla_hours_default: 12 },
+      { code: 'ELE', name: 'Electricity & Streetlights', organization_id: orgId, contact_email: 'power@mysuru.city.gov.in', sla_hours_default: 8 },
+      { code: 'TRF', name: 'Traffic & Transport', organization_id: orgId, contact_email: 'traffic@mysuru.city.gov.in', sla_hours_default: 6 },
+      { code: 'WST', name: 'Solid Waste Management', organization_id: orgId, contact_email: 'waste@mysuru.city.gov.in', sla_hours_default: 24 },
+      { code: 'ENV', name: 'Environment & Pollution Control', organization_id: orgId, contact_email: 'env@mysuru.city.gov.in', sla_hours_default: 48 },
+      { code: 'PWD', name: 'Public Works & Drainage', organization_id: orgId, contact_email: 'pwd@mysuru.city.gov.in', sla_hours_default: 24 },
     ]);
+  } else {
+    await Department.updateMany({ organization_id: null }, { $set: { organization_id: orgId } });
   }
 
   const wardCount = await Ward.countDocuments();
   if (wardCount === 0) {
     await Ward.insertMany([
-      { ward_number: 1, name: 'Devaraja', population: 32450 },
-      { ward_number: 2, name: 'Krishnaraja', population: 28900 },
-      { ward_number: 3, name: 'Chamaraja', population: 35120 },
-      { ward_number: 4, name: 'Narasimharaja', population: 41230 },
-      { ward_number: 5, name: 'Banumaiah', population: 22670 },
-      { ward_number: 7, name: 'Kuvempunagar', population: 39840 },
-      { ward_number: 9, name: 'J.P. Nagar', population: 34560 },
-      { ward_number: 11, name: 'Rajiv Nagar', population: 29780 },
-      { ward_number: 15, name: 'Vidyaranya', population: 26340 },
-      { ward_number: 39, name: 'Hebbal Industrial Area', population: 18920 },
+      { ward_number: 1, name: 'Devaraja', population: 32450, organization_id: orgId, zone_id: zones.get('ZN-CENTRAL') },
+      { ward_number: 2, name: 'Krishnaraja', population: 28900, organization_id: orgId, zone_id: zones.get('ZN-CENTRAL') },
+      { ward_number: 3, name: 'Chamaraja', population: 35120, organization_id: orgId, zone_id: zones.get('ZN-CENTRAL') },
+      { ward_number: 4, name: 'Narasimharaja', population: 41230, organization_id: orgId, zone_id: zones.get('ZN-EAST') },
+      { ward_number: 5, name: 'Banumaiah', population: 22670, organization_id: orgId, zone_id: zones.get('ZN-CENTRAL') },
+      { ward_number: 7, name: 'Kuvempunagar', population: 39840, organization_id: orgId, zone_id: zones.get('ZN-SOUTH') },
+      { ward_number: 9, name: 'J.P. Nagar', population: 34560, organization_id: orgId, zone_id: zones.get('ZN-SOUTH') },
+      { ward_number: 11, name: 'Rajiv Nagar', population: 29780, organization_id: orgId, zone_id: zones.get('ZN-NORTH') },
+      { ward_number: 15, name: 'Vidyaranya', population: 26340, organization_id: orgId, zone_id: zones.get('ZN-SOUTH') },
+      { ward_number: 39, name: 'Hebbal Industrial Area', population: 18920, organization_id: orgId, zone_id: zones.get('ZN-NORTH') },
     ]);
+  } else {
+    for (const w of await Ward.find()) {
+      const targetZone = w.zone_id || zones.get(WARD_ZONE_MAP[w.ward_number] || 'ZN-CENTRAL') || null;
+      if (!w.zone_id || !w.organization_id) {
+        await Ward.findByIdAndUpdate(w._id, {
+          organization_id: w.organization_id || orgId,
+          zone_id: targetZone,
+        });
+      }
+    }
   }
 
   const depts = new Map((await Department.find()).map((d) => [d.code, String(d._id)]));
-  const wards = new Map((await Ward.find()).map((w) => [w.ward_number, String(w._id)]));
+  const wardDocs = await Ward.find();
+  const wards = new Map(wardDocs.map((w) => [w.ward_number, String(w._id)]));
+  const wardToZone = new Map(wardDocs.map((w) => [String(w._id), w.zone_id || null]));
 
   if ((await Profile.countDocuments()) === 0) {
     const hash = await bcrypt.hash('Demo@1234', 10);
     const demoUsers = [
-      { email: 'admin@scnms.in', full_name: 'City Administrator', role: 'super_admin' },
-      { email: 'commissioner@scnms.in', full_name: 'City Commissioner', role: 'commissioner' },
-      { email: 'water.head@scnms.in', full_name: 'Water Dept Head', role: 'department_head', dept: 'WTR' },
-      { email: 'power.head@scnms.in', full_name: 'Electricity Dept Head', role: 'department_head', dept: 'ELE' },
-      { email: 'controller@scnms.in', full_name: 'Operations Controller', role: 'operations_controller' },
-      { email: 'field@scnms.in', full_name: 'Field Officer Ravi', role: 'field_officer', dept: 'PWD', ward: 1 },
-      { email: 'engineer@scnms.in', full_name: 'Maintenance Engineer Suresh', role: 'maintenance_engineer', dept: 'WTR' },
-      { email: 'iot@scnms.in', full_name: 'IoT Administrator', role: 'iot_admin' },
-      { email: 'analyst@scnms.in', full_name: 'Data Analyst', role: 'data_analyst' },
-      { email: 'citizen@scnms.in', full_name: 'Citizen Lakshmi', role: 'citizen', ward: 1 },
+      { email: 'admin@scnms.in', username: 'admin', full_name: 'City Administrator', role: 'super_admin', designation: DESIGNATION_BY_ROLE.super_admin },
+      { email: 'commissioner@scnms.in', username: 'commissioner', full_name: 'City Commissioner', role: 'commissioner', designation: DESIGNATION_BY_ROLE.commissioner },
+      { email: 'zone.central@scnms.in', username: 'zone_central', full_name: 'Central Zone Administrator', role: 'zone_admin', zone: 'ZN-CENTRAL', designation: 'Zone Administrator (Central)' },
+      { email: 'zone.north@scnms.in', username: 'zone_north', full_name: 'North Zone Administrator', role: 'zone_admin', zone: 'ZN-NORTH', designation: 'Zone Administrator (North)' },
+      { email: 'water.head@scnms.in', username: 'water.head', full_name: 'Water Dept Head', role: 'department_head', dept: 'WTR', designation: 'Head of Water Supply' },
+      { email: 'power.head@scnms.in', username: 'power.head', full_name: 'Electricity Dept Head', role: 'department_head', dept: 'ELE', designation: 'Head of Electricity' },
+      { email: 'controller@scnms.in', username: 'controller', full_name: 'Operations Controller', role: 'operations_controller', designation: DESIGNATION_BY_ROLE.operations_controller },
+      { email: 'field@scnms.in', username: 'field', full_name: 'Field Officer Ravi', role: 'field_officer', dept: 'PWD', ward: 1, zone: 'ZN-CENTRAL', designation: DESIGNATION_BY_ROLE.field_officer },
+      { email: 'engineer@scnms.in', username: 'engineer', full_name: 'Maintenance Engineer Suresh', role: 'maintenance_engineer', dept: 'WTR', zone: 'ZN-NORTH', designation: DESIGNATION_BY_ROLE.maintenance_engineer },
+      { email: 'iot@scnms.in', username: 'iot', full_name: 'IoT Administrator', role: 'iot_admin', designation: DESIGNATION_BY_ROLE.iot_admin },
+      { email: 'analyst@scnms.in', username: 'analyst', full_name: 'Data Analyst', role: 'data_analyst', designation: DESIGNATION_BY_ROLE.data_analyst },
+      { email: 'citizen@scnms.in', username: 'citizen', full_name: 'Citizen Lakshmi', role: 'citizen', ward: 1, zone: 'ZN-CENTRAL', designation: DESIGNATION_BY_ROLE.citizen },
     ];
-    await Profile.insertMany(
-      demoUsers.map((u) => ({
+    for (const u of demoUsers) {
+      const userCode = await nextCode('profile', 'USR');
+      const wardId = u.ward ? wards.get(u.ward) ?? null : null;
+      const zoneId = u.zone ? zones.get(u.zone) ?? null : (wardId ? wardToZone.get(wardId) ?? null : null);
+      await Profile.create({
+        user_code: userCode,
+        username: u.username,
         email: u.email,
         password_hash: hash,
         full_name: u.full_name,
         role: u.role,
+        designation: u.designation,
+        organization_id: orgId,
+        zone_id: zoneId,
         department_id: u.dept ? depts.get(u.dept) ?? null : null,
-        ward_id: u.ward ? wards.get(u.ward) ?? null : null,
+        ward_id: wardId,
+        status: 'active',
         is_active: true,
-      }))
-    );
+      });
+    }
+  } else {
+    // Backfill new profile fields safely on existing records without overwriting custom values
+    for (const p of await Profile.find()) {
+      const updates = {};
+      if (!p.user_code) updates.user_code = await nextCode('profile', 'USR');
+      if (!p.username && p.email) {
+        const base = p.email.split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'user';
+        let candidate = base;
+        let suffix = 1;
+        while (await Profile.exists({ username: candidate, _id: { $ne: p._id } })) {
+          candidate = `${base}${suffix++}`;
+        }
+        updates.username = candidate;
+      }
+      if (!p.designation) updates.designation = DESIGNATION_BY_ROLE[p.role] || 'Staff Member';
+      if (!p.organization_id) updates.organization_id = orgId;
+      if (!p.zone_id && p.ward_id && wardToZone.get(p.ward_id)) {
+        updates.zone_id = wardToZone.get(p.ward_id);
+      }
+      if (!p.status) {
+        updates.status = p.is_active ? 'active' : 'suspended';
+      }
+      if (Object.keys(updates).length) {
+        await Profile.findByIdAndUpdate(p._id, { $set: updates });
+      }
+    }
+
+    // Ensure demo Zone Admin users exist for Central & North zones if missing
+    const ensureZoneAdmins = [
+      { email: 'zone.central@scnms.in', username: 'zone_central', full_name: 'Central Zone Administrator', zoneCode: 'ZN-CENTRAL', designation: 'Zone Administrator (Central)' },
+      { email: 'zone.north@scnms.in', username: 'zone_north', full_name: 'North Zone Administrator', zoneCode: 'ZN-NORTH', designation: 'Zone Administrator (North)' },
+    ];
+    for (const za of ensureZoneAdmins) {
+      const exists = await Profile.exists({ email: za.email });
+      if (!exists) {
+        const hash = await bcrypt.hash('Demo@1234', 10);
+        const userCode = await nextCode('profile', 'USR');
+        await Profile.create({
+          user_code: userCode,
+          username: za.username,
+          email: za.email,
+          password_hash: hash,
+          full_name: za.full_name,
+          role: 'zone_admin',
+          designation: za.designation,
+          organization_id: orgId,
+          zone_id: zones.get(za.zoneCode) ?? null,
+          status: 'active',
+          is_active: true,
+        });
+      }
+    }
   }
 
   if ((await Asset.countDocuments()) === 0) {
@@ -104,6 +258,17 @@ export async function seedDatabase() {
 
   const assets = new Map((await Asset.find()).map((a) => [a.asset_code, String(a._id)]));
 
+  const additionalAssets = [
+    { asset_code: 'ENV-MYS-003', name: 'J.P. Nagar Air Quality Station', asset_type: 'sensor_gateway', category: 'environment', department_id: depts.get('ENV'), ward_id: wards.get(9), status: 'operational', installed_date: '2022-06-15', criticality: 'medium', health_score: 91, lat: 12.2871, lng: 76.6474 },
+    { asset_code: 'BIN-MYS-005', name: 'J.P. Nagar Smart Bin', asset_type: 'smart_bin', category: 'waste', department_id: depts.get('WST'), ward_id: wards.get(9), status: 'operational', installed_date: '2022-08-10', criticality: 'medium', health_score: 94, metadata: { capacity_l: 660 } },
+  ];
+  for (const asset of additionalAssets) {
+    await Asset.updateOne({ asset_code: asset.asset_code }, { $setOnInsert: asset }, { upsert: true });
+  }
+  for (const asset of await Asset.find({ asset_code: { $in: additionalAssets.map((a) => a.asset_code) } })) {
+    assets.set(asset.asset_code, String(asset._id));
+  }
+
   if ((await AssetDependency.countDocuments()) === 0) {
     await AssetDependency.insertMany([
       { asset_id: assets.get('PIPE-MYS-001'), depends_on_id: assets.get('TNK-MYS-001'), dependency_type: 'fed_by' },
@@ -132,6 +297,26 @@ export async function seedDatabase() {
       { device_code: 'DEV-BF-003', name: 'Bin Fill - J.P. Nagar', device_type: 'bin_fill_sensor', asset_id: assets.get('BIN-MYS-003'), ward_id: wards.get(9), status: 'online', battery_level: 92, firmware_version: '1.1.3', metadata: { thresholds: { max: 85 }, unit: 'pct' } },
       { device_code: 'DEV-WQ-001', name: 'Water Quality - Kukkarahalli Lake', device_type: 'water_quality', asset_id: assets.get('ENV-MYS-001'), ward_id: wards.get(15), status: 'online', battery_level: 71, firmware_version: '1.6.0', metadata: { thresholds: { min: 6.5, max: 8.5 }, unit: 'pH' } },
     ]);
+  }
+
+  const additionalDevices = [
+    { device_code: 'DEV-AQ-003', name: 'Air Quality - J.P. Nagar', device_type: 'air_quality', asset_id: assets.get('ENV-MYS-003'), ward_id: wards.get(9), status: 'online', battery_level: 87, firmware_version: '2.3.0', metadata: { thresholds: { max: 180 }, unit: 'AQI' } },
+    { device_code: 'DEV-BF-004', name: 'Bin Fill - J.P. Nagar', device_type: 'bin_fill_sensor', asset_id: assets.get('BIN-MYS-005'), ward_id: wards.get(9), status: 'online', battery_level: 90, firmware_version: '1.1.3', metadata: { thresholds: { max: 85 }, unit: 'pct' } },
+  ];
+  for (const device of additionalDevices) {
+    await IotDevice.updateOne({ device_code: device.device_code }, { $setOnInsert: device }, { upsert: true });
+  }
+  for (const device of await IotDevice.find({ device_code: { $in: additionalDevices.map((d) => d.device_code) } })) {
+    const hasReading = await SensorReading.exists({ device_id: String(device._id) });
+    if (!hasReading) {
+      await SensorReading.create({
+        device_id: String(device._id),
+        reading_type: device.device_type,
+        value: device.device_type === 'air_quality' ? 84 : 67,
+        unit: device.metadata?.unit ?? '',
+        is_anomaly: false,
+      });
+    }
   }
 
   if ((await Team.countDocuments()) === 0) {
@@ -223,9 +408,45 @@ export async function seedDatabase() {
       severity: 'medium',
       source: 'field_officer',
       asset_id: assets.get('RDD-MYS-003'),
+      ward_id: wards.get(1),
       lat: 12.3058,
       lng: 76.6572,
     });
+  }
+
+  // Backfill zone_id on operational records from ward_id where missing
+  for (const Model of [Asset, IotDevice, Team, Incident, WorkOrder, Complaint]) {
+    const docs = await Model.find({ zone_id: null, ward_id: { $ne: null } });
+    for (const doc of docs) {
+      const zId = wardToZone.get(String(doc.ward_id)) || null;
+      if (zId) {
+        await Model.findByIdAndUpdate(doc._id, { $set: { zone_id: zId } });
+      }
+    }
+  }
+
+  // Ensure demo field officer & maintenance engineer belong to teams for team-scoped visibility
+  if ((await TeamMember.countDocuments()) === 0) {
+    const [fieldUser, engUser] = await Promise.all([
+      Profile.findOne({ email: 'field@scnms.in' }),
+      Profile.findOne({ email: 'engineer@scnms.in' }),
+    ]);
+    const roadTeam = teams.get('Road Repair Team Central');
+    const waterTeam = teams.get('Water Tank Maintenance Unit');
+    if (fieldUser && roadTeam) {
+      await TeamMember.updateOne(
+        { team_id: roadTeam, profile_id: String(fieldUser._id) },
+        { $setOnInsert: { team_id: roadTeam, profile_id: String(fieldUser._id), role_in_team: 'Field Lead' } },
+        { upsert: true }
+      );
+    }
+    if (engUser && waterTeam) {
+      await TeamMember.updateOne(
+        { team_id: waterTeam, profile_id: String(engUser._id) },
+        { $setOnInsert: { team_id: waterTeam, profile_id: String(engUser._id), role_in_team: 'Maintenance Lead' } },
+        { upsert: true }
+      );
+    }
   }
 
   console.log('Seed check complete.');

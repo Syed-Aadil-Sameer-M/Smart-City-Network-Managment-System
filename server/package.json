@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch index.js",
     "start": "node index.js",
+    "test": "node --test tests/*.test.js",
     "seed": "node -e \"import('./config/db.js').then(async ({ connectDB }) => { await connectDB(); const { seedDatabase } = await import('./seed.js'); await seedDatabase(); process.exit(0); })\""
   },
   "dependencies": {

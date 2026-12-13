@@ -33,7 +33,8 @@ export function WorkOrders() {
     setLoading(false);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [filter]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [filter]);
 
   const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? '—';
   const assetLabel = (id: string | null) => {

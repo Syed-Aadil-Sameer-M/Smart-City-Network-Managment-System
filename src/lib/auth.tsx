@@ -1,13 +1,16 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import { supabase, Profile } from './supabase';
+import { STAFF_ROLES } from './rbac';
 
 interface AuthState {
   profile: Profile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<string | null>;
+  signIn: (identifier: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
   isStaff: boolean;
+  hasPermission: (permission: string) => boolean;
+  hasAnyPermission: (permissions: string[]) => boolean;
 }
 
 const AuthContext = createContext<AuthState>({
@@ -17,12 +20,9 @@ const AuthContext = createContext<AuthState>({
   signOut: async () => {},
   refresh: async () => {},
   isStaff: false,
+  hasPermission: () => false,
+  hasAnyPermission: () => false,
 });
-
-const STAFF_ROLES = new Set([
-  'super_admin', 'commissioner', 'department_head', 'operations_controller',
-  'field_officer', 'maintenance_engineer', 'iot_admin', 'data_analyst',
-]);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -30,12 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadProfile = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      setProfile(null);
-      return;
-    }
-    const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
-    setProfile(data ?? null);
+    setProfile(user ?? null);
   }, []);
 
   useEffect(() => {
@@ -47,15 +42,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     })();
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, user) => {
       if (event === 'SIGNED_OUT') setProfile(null);
-      if (event === 'SIGNED_IN') (async () => { await loadProfile(); })();
+      if (event === 'SIGNED_IN') {
+        if (user) setProfile(user);
+        else loadProfile();
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
 
-  const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const signIn = async (identifier: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email: identifier, password });
     if (error) return error.message;
     await loadProfile();
     return null;
@@ -66,6 +64,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   };
 
+  const hasPermission = useCallback(
+    (permission: string) => {
+      if (!profile) return false;
+      return Array.isArray(profile.permissions) && profile.permissions.includes(permission);
+    },
+    [profile]
+  );
+
+  const hasAnyPermission = useCallback(
+    (permissions: string[]) => {
+      if (!profile) return false;
+      const set = new Set(profile.permissions ?? []);
+      return permissions.some((p) => set.has(p));
+    },
+    [profile]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -75,6 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signOut,
         refresh: loadProfile,
         isStaff: !!profile && STAFF_ROLES.has(profile.role),
+        hasPermission,
+        hasAnyPermission,
       }}
     >
       {children}
@@ -82,4 +99,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

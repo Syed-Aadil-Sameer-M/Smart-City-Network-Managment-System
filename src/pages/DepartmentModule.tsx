@@ -4,7 +4,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import { supabase, Asset, Incident, EnvironmentalReading, TrafficRecord } from '../lib/supabase';
-import { Panel, StatCard, StatusChip, SeverityChip, Loading, ErrorState, EmptyState, DataTable, Column } from '../components/ui';
+import { Panel, StatCard, StatusChip, SeverityChip, Loading, ErrorState, DataTable, Column } from '../components/ui';
 
 const DEPARTMENTS: Record<string, { title: string; icon: string; category: string; incidentTypes: string[] }> = {
   water: { title: 'Water Management', icon: 'Droplets', category: 'water', incidentTypes: ['water_leak', 'water_shortage'] },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  AlertTriangle, ShieldAlert, Activity, Gauge, RadioTower, Siren,
+  AlertTriangle, ShieldAlert, Activity, Gauge, RadioTower, Siren, ArrowLeftRight,
   ClipboardList, HeartPulse, Wrench,
 } from 'lucide-react';
 import {
@@ -9,6 +9,7 @@ import {
 } from 'recharts';
 import { supabase, Incident } from '../lib/supabase';
 import { Panel, StatCard, SeverityChip, StatusChip, Loading, ErrorState, EmptyState } from '../components/ui';
+import { useAuth } from '../lib/auth';
 
 interface CenterData {
   assets: { total: number; operational: number; degraded: number; faulty: number; under_maintenance: number; avg_health: number };
@@ -24,6 +25,7 @@ interface CenterData {
 const SEV_COLORS = { critical: '#dc2626', high: '#ea580c', medium: '#d97706', low: '#059669' };
 
 export function CommandCenter({ onNavigate }: { onNavigate?: (tab: string) => void }) {
+  const { hasPermission } = useAuth();
   const [data, setData] = useState<CenterData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<Incident[]>([]);
@@ -74,6 +76,17 @@ export function CommandCenter({ onNavigate }: { onNavigate?: (tab: string) => vo
 
   return (
     <div className="space-y-5">
+      {onNavigate && hasPermission('op_requests.create') && (
+        <div className="flex flex-col gap-3 rounded-xl border border-primary-100 bg-primary-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="font-semibold text-slate-800">Need support from another zone?</div>
+            <p className="text-sm text-slate-600">Create and track an inter-zone operation request.</p>
+          </div>
+          <button type="button" onClick={() => onNavigate('oprequests')} className="btn-primary shrink-0">
+            <ArrowLeftRight size={15} /> Send Operation Request
+          </button>
+        </div>
+      )}
       {/* stat row */}
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-4">
         <StatCard label="Open incidents" value={data.incidents.open_total} tone={data.incidents.open_total > 5 ? 'red' : 'blue'} icon={<AlertTriangle size={18} />} sub={`${data.incidents.critical} critical`} />

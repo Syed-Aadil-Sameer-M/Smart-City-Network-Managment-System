@@ -1,6 +1,6 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { supabase, Asset } from '../lib/supabase';
-import { Panel, StatusChip, Loading, ErrorState, EmptyState, DataTable, Column } from '../components/ui';
+import { Panel, StatusChip, ErrorState, EmptyState, DataTable } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { Plus, Network, Wrench, Gauge } from 'lucide-react';
 
@@ -8,7 +8,7 @@ const TYPES = ['road','pipeline','transformer','streetlight','drainage','water_t
 const CATEGORIES = ['water','electricity','traffic','waste','environment','public_works'];
 
 export function Infrastructure() {
-  const { isStaff, profile } = useAuth();
+  const { profile } = useAuth();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [wards, setWards] = useState<Array<{ id: string; ward_number: number; name: string }>>([]);
   const [selected, setSelected] = useState<Asset | null>(null);
@@ -27,7 +27,7 @@ export function Infrastructure() {
     setWards(w ?? []);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { load(); }, []);
 
   const openDetail = async (a: Asset) => {
     setSelected(a);

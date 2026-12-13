@@ -1,0 +1,680 @@
+{
+  "info": {
+    "name": "Smart City Network Management System",
+    "description": "API requests for the SCNMS Express server. Import this collection, set baseUrl, then run Auth > Login to save the bearer token. MongoDB's port is configured separately from this API's port.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "token", "value": "" },
+    { "key": "table", "value": "departments" },
+    { "key": "recordId", "value": "" },
+    { "key": "operationRequestId", "value": "" },
+    { "key": "sourceZoneId", "value": "" },
+    { "key": "destinationZoneId", "value": "" },
+    { "key": "zoneId", "value": "" },
+    { "key": "wardId", "value": "" },
+    { "key": "departmentId", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "resetToken", "value": "" },
+    { "key": "teamId", "value": "" },
+    { "key": "attachmentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET API health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "POST Login (saves token)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@scnms.in\",\n  \"password\": \"Demo@1234\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.token) pm.collectionVariables.set('token', body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Current user",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        },
+        {
+          "name": "POST Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+        },
+        {
+          "name": "GET Public registration options",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/public-options"
+          }
+        },
+        {
+          "name": "POST Register citizen",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Postman Demo Citizen\",\n  \"username\": \"postman.citizen\",\n  \"email\": \"postman.citizen@example.com\",\n  \"phone\": \"+15555550123\",\n  \"password\": \"PostmanDemo123!\",\n  \"confirm_password\": \"PostmanDemo123!\",\n  \"role\": \"citizen\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.token) pm.collectionVariables.set('token', body.token);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "POST Logout all sessions",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/logout-all"
+          }
+        },
+        {
+          "name": "POST Change password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"Demo@1234\",\n  \"new_password\": \"PostmanUpdated123!\",\n  \"confirm_password\": \"PostmanUpdated123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/change-password"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.token) pm.collectionVariables.set('token', body.token);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "POST Forgot password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"admin@scnms.in\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/forgot-password"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.dev_reset_token) pm.collectionVariables.set('resetToken', body.dev_reset_token);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "POST Reset password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"admin@scnms.in\",\n  \"token\": \"{{resetToken}}\",\n  \"new_password\": \"PostmanReset123!\",\n  \"confirm_password\": \"PostmanReset123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/reset-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "User Management",
+      "description": "Admin/manager requests. Set userId from the create response or an existing MongoDB profile ID. These routes require role-specific permissions and scope.",
+      "item": [
+        {
+          "name": "GET Permission metadata",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/meta/permissions" }
+        },
+        {
+          "name": "GET List users",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "GET User details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{userId}}" }
+        },
+        {
+          "name": "POST Create user",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Postman Demo Field Officer\",\n  \"username\": \"postman.field.officer\",\n  \"email\": \"postman.field.officer@example.com\",\n  \"phone\": \"+15555550124\",\n  \"password\": \"PostmanOfficer123!\",\n  \"role\": \"field_officer\",\n  \"designation\": \"Field Officer\",\n  \"zone_id\": \"{{zoneId}}\",\n  \"department_id\": \"{{departmentId}}\",\n  \"ward_id\": \"{{wardId}}\",\n  \"status\": \"active\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/users"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.user_id) pm.collectionVariables.set('userId', body.user_id);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "PATCH Edit user profile",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Updated Postman Field Officer\",\n  \"phone\": \"+15555550125\",\n  \"designation\": \"Senior Field Officer\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/users/{{userId}}"
+          }
+        },
+        {
+          "name": "PATCH Assign user role",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"field_officer\",\n  \"designation\": \"Field Officer\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/users/{{userId}}/role"
+          }
+        },
+        {
+          "name": "PATCH Assign user zone and ward",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": \"{{zoneId}}\",\n  \"ward_id\": \"{{wardId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/users/{{userId}}/zone"
+          }
+        },
+        {
+          "name": "PATCH Assign user department",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department_id\": \"{{departmentId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/users/{{userId}}/department"
+          }
+        },
+        {
+          "name": "PATCH Update user status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/users/{{userId}}/status"
+          }
+        },
+        {
+          "name": "POST Reset user password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_password\": \"PostmanAdminReset123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/users/{{userId}}/reset-password"
+          }
+        },
+        {
+          "name": "PATCH Manage user permissions",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"granted\": [\"incidents.view\"],\n  \"revoked\": []\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/users/{{userId}}/permissions"
+          }
+        },
+        {
+          "name": "POST Revoke user sessions",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/users/{{userId}}/revoke-sessions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Organization",
+      "description": "Organization hierarchy and zone/ward management. Mutation requests require the matching management permissions.",
+      "item": [
+        {
+          "name": "GET Organization hierarchy",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/org/hierarchy" }
+        },
+        {
+          "name": "POST Create zone",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PM-{{$timestamp}}\",\n  \"name\": \"Postman Demo Zone\",\n  \"description\": \"Created from the Postman collection\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/org/zones"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.zone?.id) pm.collectionVariables.set('zoneId', body.zone.id);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "PATCH Update zone",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Postman Demo Zone\",\n  \"description\": \"Updated from Postman\",\n  \"is_active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/org/zones/{{zoneId}}"
+          }
+        },
+        {
+          "name": "PATCH Assign ward to zone",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": \"{{zoneId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/org/wards/{{wardId}}/zone"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Data (select, insert, update, delete)",
+      "description": "Generic table endpoint. Set table to an authorized logical table: organizations, zones, departments, wards, profiles, assets, asset_dependencies, iot_devices, sensor_readings, teams, team_members, vehicles, incidents, incident_history, work_orders, complaints, complaint_feedback, notifications, audit_logs, environmental_readings, traffic_records, automation_rules, maintenance_recommendations. Operation requests use their dedicated endpoint group. Set recordId for update/delete.",
+      "item": [
+        {
+          "name": "POST Select rows",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"select\",\n  \"select\": \"*\",\n  \"order\": { \"col\": \"created_at\", \"ascending\": false },\n  \"limit\": 20\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/data/query/{{table}}"
+          }
+        },
+        {
+          "name": "POST Insert row",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"insert\",\n  \"payload\": {\n    \"code\": \"API-DEMO\",\n    \"name\": \"Postman demo department\",\n    \"sla_hours_default\": 24\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/data/query/{{table}}"
+          }
+        },
+        {
+          "name": "POST Update rows",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"update\",\n  \"filters\": [{ \"col\": \"id\", \"op\": \"eq\", \"val\": \"{{recordId}}\" }],\n  \"payload\": { \"name\": \"Updated demo department\" }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/data/query/{{table}}"
+          }
+        },
+        {
+          "name": "POST Delete rows",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"delete\",\n  \"filters\": [{ \"col\": \"id\", \"op\": \"eq\", \"val\": \"{{recordId}}\" }]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/data/query/{{table}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "RPC",
+      "description": "All supported POST /api/rpc/:name methods.",
+      "item": [
+        {
+          "name": "scnms_command_center",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_command_center" }
+        },
+        {
+          "name": "scnms_geo_points",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"p_table\": \"assets\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_geo_points" }
+        },
+        {
+          "name": "scnms_report_incident",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"p_title\": \"Postman test incident\",\n  \"p_description\": \"Created from the Postman collection\",\n  \"p_type\": \"road_damage\",\n  \"p_sev\": \"low\",\n  \"p_source\": \"field_officer\",\n  \"p_lat\": 12.3058,\n  \"p_lng\": 76.6572\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_report_incident" }
+        },
+        {
+          "name": "scnms_ingest_reading",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"p_device\": \"{{recordId}}\",\n  \"p_value\": 50,\n  \"p_unit\": \"AQI\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_ingest_reading" }
+        },
+        {
+          "name": "scnms_escalate_breached_incidents",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_escalate_breached_incidents" }
+        },
+        {
+          "name": "scnms_auto_assign_team",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"p_incident\": \"{{recordId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_auto_assign_team" }
+        },
+        {
+          "name": "scnms_assign_incident",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"p_incident\": \"{{recordId}}\",\n  \"p_team\": \"{{recordId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_assign_incident" }
+        },
+        {
+          "name": "scnms_complete_work_order",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"p_wo\": \"{{recordId}}\",\n  \"p_notes\": \"Completed via Postman\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_complete_work_order" }
+        },
+        {
+          "name": "scnms_convert_complaint",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"p_complaint\": \"{{recordId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_convert_complaint" }
+        },
+        {
+          "name": "scnms_generate_recommendations",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/rpc/scnms_generate_recommendations" }
+        }
+      ]
+    },
+    {
+      "name": "Functions",
+      "description": "All supported POST /api/functions methods.",
+      "item": [
+        {
+          "name": "admin-create-user",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"new.user@example.com\",\n  \"password\": \"ChangeMe123\",\n  \"full_name\": \"New Demo User\",\n  \"role\": \"citizen\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/functions/admin-create-user" }
+        },
+        {
+          "name": "simulate-telemetry",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/functions/simulate-telemetry" }
+        },
+        {
+          "name": "sla-tick",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/functions/sla-tick" }
+        }
+      ]
+    },
+    {
+      "name": "Operation Requests",
+      "description": "Inter-zone request workflow. Log in as a requesting-zone user to create, then set token to an authorized receiving-zone user for approval and execution. Keep operationRequestId from the create response.",
+      "item": [
+        {
+          "name": "GET Request metadata",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/operation-requests/meta" }
+        },
+        {
+          "name": "GET Outgoing requests",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/operation-requests?direction=outgoing" }
+        },
+        {
+          "name": "GET Incoming requests",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/operation-requests?direction=incoming" }
+        },
+        {
+          "name": "POST Send request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman inter-zone operation\",\n  \"description\": \"Request operational support from another zone.\",\n  \"source_zone_id\": \"{{sourceZoneId}}\",\n  \"source_department_id\": \"{{departmentId}}\",\n  \"destination_zone_id\": \"{{destinationZoneId}}\",\n  \"destination_department_id\": \"{{departmentId}}\",\n  \"category\": \"water_support\",\n  \"priority\": \"medium\",\n  \"required_resources\": \"One response crew and inspection tools\",\n  \"reason\": \"Support is required to restore the affected service.\",\n  \"expected_completion_date\": \"2030-01-01\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/operation-requests"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.request?.id) pm.collectionVariables.set('operationRequestId', body.request.id);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "GET View request and history",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}" }
+        },
+        {
+          "name": "POST Approve request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Approved for response.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/approve"
+          }
+        },
+        {
+          "name": "POST Reject request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"The requested resource is unavailable.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/reject"
+          }
+        },
+        {
+          "name": "POST Request more information",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Please provide the affected asset location.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/request-info"
+          }
+        },
+        {
+          "name": "POST Provide more information",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"The affected asset is at the north pump station.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/provide-info"
+          }
+        },
+        {
+          "name": "POST Assign team",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"team_id\": \"{{teamId}}\",\n  \"notes\": \"Assigned to the receiving-zone team.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/assign"
+          }
+        },
+        {
+          "name": "POST Accept request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Accepted by the response team.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/accept"
+          }
+        },
+        {
+          "name": "POST Start operation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Work has started.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/start"
+          }
+        },
+        {
+          "name": "POST Update progress",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"progress_percent\": 50,\n  \"notes\": \"Half of the planned work is complete.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/progress"
+          }
+        },
+        {
+          "name": "POST Upload evidence (base64 JSON example)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"attachments\": [{\n    \"file_name\": \"evidence.json\",\n    \"mime_type\": \"application/json\",\n    \"data_url\": \"data:application/json;base64,e30=\",\n    \"attachment_type\": \"evidence\"\n  }]\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/attachments"
+          }
+        },
+        {
+          "name": "GET Download attachment",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/attachments/{{attachmentId}}" }
+        },
+        {
+          "name": "POST Mark completed",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"The requested work is complete.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/complete"
+          }
+        },
+        {
+          "name": "POST Verify completion",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Completion verified.\",\n  \"rating\": 5\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/verify"
+          }
+        },
+        {
+          "name": "POST Close request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Request closed after verification.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/close"
+          }
+        },
+        {
+          "name": "POST Escalate request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Urgent leadership attention is required.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/escalate"
+          }
+        },
+        {
+          "name": "POST Cancel request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"The operation is no longer required.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/cancel"
+          }
+        }
+      ]
+    }
+  ]
+}

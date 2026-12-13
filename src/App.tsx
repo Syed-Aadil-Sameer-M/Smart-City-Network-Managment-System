@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { ShieldAlert } from 'lucide-react';
 import { AuthProvider, useAuth } from './lib/auth';
 import { supabase, Profile } from './lib/supabase';
 import { NAV_ITEMS, PermContext } from './lib/navigation';
@@ -18,19 +19,35 @@ import { EmergencyOps } from './pages/EmergencyOps';
 import { Administration } from './pages/Administration';
 import { AuditTrail } from './pages/AuditTrail';
 import { Settings } from './pages/Settings';
+import { OperationRequests } from './pages/OperationRequests';
 
 function AppInner() {
-  const { profile, loading, isStaff, signOut } = useAuth();
+  const { profile, loading, isStaff, hasPermission, hasAnyPermission } = useAuth();
   const [tab, setTab] = useState('command');
-  // Backend seeds demo accounts automatically on startup
-  const seeding = false;
 
-  const navigate = useCallback((id: string) => {
-    const item = NAV_ITEMS.find((n) => n.id === id);
-    if (item && (item.roles.length === 0 || (profile && item.roles.includes(profile.role)))) {
-      setTab(id);
-    }
-  }, [profile]);
+  const canSee = useCallback(
+    (id: string) => {
+      if (!profile) return false;
+      const item = NAV_ITEMS.find((n) => n.id === id);
+      if (!item) return false;
+      if (item.staffOnly && !isStaff) return false;
+      if (item.roles.length > 0 && !item.roles.includes(profile.role)) return false;
+      if (item.permissions && item.permissions.length > 0 && !hasAnyPermission(item.permissions)) {
+        return false;
+      }
+      return true;
+    },
+    [profile, isStaff, hasAnyPermission]
+  );
+
+  const navigate = useCallback(
+    (id: string) => {
+      if (canSee(id)) {
+        setTab(id);
+      }
+    },
+    [canSee]
+  );
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -42,26 +59,24 @@ function AppInner() {
   }, [navigate]);
 
   useEffect(() => {
-    if (profile && !isStaff && tab !== 'citizen' && tab !== 'settings') setTab('citizen');
-  }, [profile, isStaff, tab]);
+    if (!profile) return;
+    if (!canSee(tab)) {
+      const fallback = isStaff ? 'command' : 'citizen';
+      if (canSee(fallback)) setTab(fallback);
+      else setTab('settings');
+    }
+  }, [profile, isStaff, tab, canSee]);
 
-  // periodic SLA sweep while the app is open
+  // Periodic SLA sweep while the app is open for authorized roles
   useEffect(() => {
-    if (!profile || !isStaff) return;
+    if (!profile || !isStaff || !hasPermission('sla.run')) return;
     const tick = () => supabase.functions.invoke('sla-tick').catch(() => {});
     tick();
     const iv = setInterval(tick, 5 * 60 * 1000);
     return () => clearInterval(iv);
-  }, [profile, isStaff]);
+  }, [profile, isStaff, hasPermission]);
 
-  const canSee = useCallback((id: string) => {
-    const item = NAV_ITEMS.find((n) => n.id === id);
-    if (!item) return false;
-    if (item.roles.length === 0) return true;
-    return !!profile && item.roles.includes(profile.role);
-  }, [profile]);
-
-  if (loading || seeding) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-surface-0 flex items-center justify-center">
         <div className="text-center">
@@ -73,29 +88,44 @@ function AppInner() {
   }
   if (!profile) return <Login />;
 
+  const allowed = canSee(tab);
+
   return (
     <PermContext.Provider value={{ canSee, isStaff, role: profile.role }}>
-      <Shell key={signOut.name}>
-        {tab === 'command' && <CommandCenter onNavigate={navigate} />}
-        {tab === 'gis' && <GisMap />}
-        {tab === 'incidents' && <Incidents />}
-        {tab === 'emergency' && <EmergencyOps />}
-        {tab === 'infrastructure' && <Infrastructure />}
-        {tab === 'iot' && <IoTManagement />}
-        {tab === 'water' && <DepartmentModule module="water" />}
-        {tab === 'electricity' && <DepartmentModule module="electricity" />}
-        {tab === 'traffic' && <DepartmentModule module="traffic" />}
-        {tab === 'waste' && <DepartmentModule module="waste" />}
-        {tab === 'environment' && <DepartmentModule module="environment" />}
-        {tab === 'drainage' && <DepartmentModule module="drainage" />}
-        {tab === 'workforce' && <Workforce />}
-        {tab === 'workorders' && <WorkOrders />}
-        {tab === 'predictive' && <Analytics />}
-        {tab === 'citizen' && <CitizenServices />}
-        {tab === 'analytics' && <Analytics />}
-        {tab === 'admin' && <Administration />}
-        {tab === 'audit' && <AuditTrail />}
-        {tab === 'settings' && <Settings />}
+      <Shell currentTab={tab}>
+        {!allowed ? (
+          <div className="panel p-8 text-center max-w-md mx-auto mt-10">
+            <ShieldAlert size={28} className="text-red-500 mx-auto mb-2" />
+            <h2 className="text-base font-bold text-slate-800">Access Restricted</h2>
+            <p className="text-sm text-slate-500 mt-1">
+              Your current role does not have permission to view this module.
+            </p>
+          </div>
+        ) : (
+          <>
+            {tab === 'command' && <CommandCenter onNavigate={navigate} />}
+            {tab === 'gis' && <GisMap />}
+            {tab === 'incidents' && <Incidents />}
+            {tab === 'emergency' && <EmergencyOps />}
+            {tab === 'infrastructure' && <Infrastructure />}
+            {tab === 'iot' && <IoTManagement />}
+            {tab === 'water' && <DepartmentModule module="water" />}
+            {tab === 'electricity' && <DepartmentModule module="electricity" />}
+            {tab === 'traffic' && <DepartmentModule module="traffic" />}
+            {tab === 'waste' && <DepartmentModule module="waste" />}
+            {tab === 'environment' && <DepartmentModule module="environment" />}
+            {tab === 'drainage' && <DepartmentModule module="drainage" />}
+            {tab === 'workforce' && <Workforce />}
+            {tab === 'workorders' && <WorkOrders />}
+            {tab === 'oprequests' && <OperationRequests />}
+            {tab === 'predictive' && <Analytics />}
+            {tab === 'citizen' && <CitizenServices />}
+            {tab === 'analytics' && <Analytics />}
+            {tab === 'admin' && <Administration />}
+            {tab === 'audit' && <AuditTrail />}
+            {tab === 'settings' && <Settings />}
+          </>
+        )}
       </Shell>
     </PermContext.Provider>
   );

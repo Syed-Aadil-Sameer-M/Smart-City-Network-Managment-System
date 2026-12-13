@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileCode2, ScrollText, Filter } from 'lucide-react';
+import { FileCode2, Filter } from 'lucide-react';
 import { supabase, AuditLog, AutomationRule } from '../lib/supabase';
 import { Panel, Loading, ErrorState, EmptyState, DataTable, Column, StatusChip } from '../components/ui';
 

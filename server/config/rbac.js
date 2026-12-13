@@ -1,0 +1,423 @@
+export const ROLES = [
+  'super_admin',
+  'commissioner',
+  'zone_admin',
+  'department_head',
+  'operations_controller',
+  'supervisor',
+  'field_officer',
+  'maintenance_engineer',
+  'iot_admin',
+  'data_analyst',
+  'citizen',
+];
+
+export const ROLE_LABELS = {
+  super_admin: 'Super Administrator',
+  commissioner: 'Commissioner',
+  zone_admin: 'Zone Administrator',
+  department_head: 'Department Head',
+  operations_controller: 'Operations Controller',
+  supervisor: 'Supervisor',
+  field_officer: 'Field Officer',
+  maintenance_engineer: 'Maintenance Engineer',
+  iot_admin: 'IoT Administrator',
+  data_analyst: 'Data Analyst',
+  citizen: 'Citizen',
+};
+
+export const ROLE_RANK = {
+  super_admin: 100,
+  commissioner: 90,
+  zone_admin: 75,
+  department_head: 65,
+  operations_controller: 65,
+  iot_admin: 60,
+  supervisor: 55,
+  data_analyst: 45,
+  maintenance_engineer: 40,
+  field_officer: 40,
+  citizen: 10,
+};
+
+export const STAFF_ROLES = new Set([
+  'super_admin',
+  'commissioner',
+  'zone_admin',
+  'department_head',
+  'operations_controller',
+  'supervisor',
+  'field_officer',
+  'maintenance_engineer',
+  'iot_admin',
+  'data_analyst',
+]);
+
+// Roles citizens/staff can request via public registration:
+// - citizen: immediately active
+// - field_officer, maintenance_engineer, data_analyst: created as 'pending' awaiting admin approval
+export const PUBLIC_SELF_REGISTER_INSTANT_ROLES = new Set(['citizen']);
+export const PUBLIC_SELF_REGISTER_APPROVAL_ROLES = new Set([
+  'field_officer',
+  'maintenance_engineer',
+  'data_analyst',
+]);
+
+export const ALL_PERMISSIONS = [
+  'users.view',
+  'users.create',
+  'users.edit',
+  'users.assign_role',
+  'users.assign_scope',
+  'users.activate',
+  'users.approve',
+  'users.reset_password',
+  'users.manage_permissions',
+  'users.delete',
+  'zones.view',
+  'zones.manage',
+  'departments.view',
+  'departments.manage',
+  'wards.view',
+  'wards.manage',
+  'teams.view',
+  'teams.manage',
+  'assets.view',
+  'assets.create',
+  'assets.edit',
+  'assets.delete',
+  'iot.view',
+  'iot.create',
+  'iot.edit',
+  'iot.simulate',
+  'iot.delete',
+  'incidents.view',
+  'incidents.create',
+  'incidents.edit',
+  'incidents.assign',
+  'incidents.verify',
+  'incidents.delete',
+  'work_orders.view',
+  'work_orders.create',
+  'work_orders.edit',
+  'work_orders.assign',
+  'work_orders.complete',
+  'work_orders.delete',
+  'complaints.view',
+  'complaints.create',
+  'complaints.triage',
+  'complaints.approve',
+  'complaints.reject',
+  'complaints.feedback',
+  'analytics.view',
+  'analytics.generate',
+  'analytics.export',
+  'audit.view',
+  'automation.view',
+  'automation.manage',
+  'sla.run',
+  'op_requests.view',
+  'op_requests.create',
+  'op_requests.approve',
+  'op_requests.assign',
+  'op_requests.execute',
+  'op_requests.verify',
+  'op_requests.escalate',
+  'op_requests.cancel',
+];
+
+const ALL_PERMISSION_SET = new Set(ALL_PERMISSIONS);
+
+export const ROLE_PERMISSIONS = {
+  super_admin: [...ALL_PERMISSIONS],
+  commissioner: ALL_PERMISSIONS.filter(
+    (p) => p !== 'users.delete'
+  ),
+  zone_admin: [
+    'users.view',
+    'users.create',
+    'users.edit',
+    'users.assign_role',
+    'users.assign_scope',
+    'users.activate',
+    'users.approve',
+    'users.reset_password',
+    'zones.view',
+    'departments.view',
+    'wards.view',
+    'teams.view',
+    'teams.manage',
+    'assets.view',
+    'assets.create',
+    'assets.edit',
+    'iot.view',
+    'iot.create',
+    'iot.edit',
+    'incidents.view',
+    'incidents.create',
+    'incidents.edit',
+    'incidents.assign',
+    'incidents.verify',
+    'work_orders.view',
+    'work_orders.create',
+    'work_orders.edit',
+    'work_orders.assign',
+    'work_orders.complete',
+    'complaints.view',
+    'complaints.triage',
+    'complaints.approve',
+    'complaints.reject',
+    'analytics.view',
+    'analytics.generate',
+    'analytics.export',
+    'audit.view',
+    'automation.view',
+    'sla.run',
+    'op_requests.view',
+    'op_requests.create',
+    'op_requests.approve',
+    'op_requests.assign',
+    'op_requests.execute',
+    'op_requests.verify',
+    'op_requests.escalate',
+    'op_requests.cancel',
+  ],
+  department_head: [
+    'users.view',
+    'zones.view',
+    'departments.view',
+    'wards.view',
+    'teams.view',
+    'teams.manage',
+    'assets.view',
+    'assets.create',
+    'assets.edit',
+    'iot.view',
+    'incidents.view',
+    'incidents.create',
+    'incidents.edit',
+    'incidents.assign',
+    'incidents.verify',
+    'work_orders.view',
+    'work_orders.create',
+    'work_orders.edit',
+    'work_orders.assign',
+    'work_orders.complete',
+    'complaints.view',
+    'complaints.triage',
+    'complaints.approve',
+    'complaints.reject',
+    'analytics.view',
+    'analytics.generate',
+    'analytics.export',
+    'audit.view',
+    'automation.view',
+    'op_requests.view',
+    'op_requests.create',
+    'op_requests.approve',
+    'op_requests.assign',
+    'op_requests.execute',
+    'op_requests.verify',
+    'op_requests.escalate',
+    'op_requests.cancel',
+  ],
+  operations_controller: [
+    'users.view',
+    'zones.view',
+    'departments.view',
+    'wards.view',
+    'teams.view',
+    'teams.manage',
+    'assets.view',
+    'assets.create',
+    'assets.edit',
+    'iot.view',
+    'incidents.view',
+    'incidents.create',
+    'incidents.edit',
+    'incidents.assign',
+    'incidents.verify',
+    'work_orders.view',
+    'work_orders.create',
+    'work_orders.edit',
+    'work_orders.assign',
+    'work_orders.complete',
+    'complaints.view',
+    'complaints.triage',
+    'complaints.approve',
+    'complaints.reject',
+    'analytics.view',
+    'analytics.generate',
+    'analytics.export',
+    'audit.view',
+    'automation.view',
+    'sla.run',
+    'op_requests.view',
+    'op_requests.create',
+    'op_requests.approve',
+    'op_requests.assign',
+    'op_requests.execute',
+    'op_requests.verify',
+    'op_requests.escalate',
+    'op_requests.cancel',
+  ],
+  supervisor: [
+    'users.view',
+    'zones.view',
+    'departments.view',
+    'wards.view',
+    'teams.view',
+    'assets.view',
+    'assets.edit',
+    'iot.view',
+    'incidents.view',
+    'incidents.create',
+    'incidents.edit',
+    'incidents.assign',
+    'incidents.verify',
+    'work_orders.view',
+    'work_orders.create',
+    'work_orders.edit',
+    'work_orders.assign',
+    'work_orders.complete',
+    'complaints.view',
+    'complaints.triage',
+    'analytics.view',
+    'op_requests.view',
+    'op_requests.create',
+    'op_requests.assign',
+    'op_requests.execute',
+    'op_requests.escalate',
+  ],
+  field_officer: [
+    'zones.view',
+    'departments.view',
+    'wards.view',
+    'teams.view',
+    'assets.view',
+    'iot.view',
+    'incidents.view',
+    'incidents.create',
+    'incidents.edit',
+    'work_orders.view',
+    'work_orders.edit',
+    'work_orders.complete',
+    'complaints.view',
+    'analytics.view',
+    'op_requests.view',
+    'op_requests.execute',
+    'op_requests.escalate',
+  ],
+  maintenance_engineer: [
+    'zones.view',
+    'departments.view',
+    'wards.view',
+    'teams.view',
+    'assets.view',
+    'assets.edit',
+    'iot.view',
+    'incidents.view',
+    'incidents.create',
+    'work_orders.view',
+    'work_orders.edit',
+    'work_orders.complete',
+    'analytics.view',
+    'analytics.generate',
+    'op_requests.view',
+    'op_requests.execute',
+    'op_requests.escalate',
+  ],
+  iot_admin: [
+    'zones.view',
+    'departments.view',
+    'wards.view',
+    'assets.view',
+    'assets.create',
+    'assets.edit',
+    'iot.view',
+    'iot.create',
+    'iot.edit',
+    'iot.simulate',
+    'iot.delete',
+    'incidents.view',
+    'incidents.create',
+    'analytics.view',
+    'automation.view',
+    'automation.manage',
+    'audit.view',
+    'op_requests.view',
+    'op_requests.create',
+    'op_requests.escalate',
+  ],
+  data_analyst: [
+    'zones.view',
+    'departments.view',
+    'wards.view',
+    'teams.view',
+    'assets.view',
+    'iot.view',
+    'incidents.view',
+    'work_orders.view',
+    'complaints.view',
+    'analytics.view',
+    'analytics.generate',
+    'analytics.export',
+    'audit.view',
+    'automation.view',
+    'op_requests.view',
+  ],
+  citizen: [
+    'zones.view',
+    'departments.view',
+    'wards.view',
+    'complaints.view',
+    'complaints.create',
+    'complaints.feedback',
+  ],
+};
+
+export function resolveEffectivePermissions(profile) {
+  if (!profile) return [];
+  const base = new Set(ROLE_PERMISSIONS[profile.role] || []);
+  const granted = Array.isArray(profile.permissions_override?.granted)
+    ? profile.permissions_override.granted
+    : [];
+  const revoked = Array.isArray(profile.permissions_override?.revoked)
+    ? profile.permissions_override.revoked
+    : [];
+
+  for (const perm of granted) {
+    if (ALL_PERMISSION_SET.has(perm)) base.add(perm);
+  }
+  for (const perm of revoked) {
+    base.delete(perm);
+  }
+  return Array.from(base).sort();
+}
+
+export function hasPermission(user, permission) {
+  if (!user) return false;
+  const perms = Array.isArray(user.permissions)
+    ? user.permissions
+    : resolveEffectivePermissions(user);
+  return perms.includes(permission);
+}
+
+export function hasAnyPermission(user, permissions = []) {
+  return permissions.some((p) => hasPermission(user, p));
+}
+
+export function canManageTargetRole(actorRole, targetRole) {
+  if (actorRole === 'super_admin') return true;
+  if (actorRole === 'commissioner') {
+    return targetRole !== 'super_admin';
+  }
+  if (actorRole === 'zone_admin') {
+    return !['super_admin', 'commissioner', 'zone_admin'].includes(targetRole);
+  }
+  return false;
+}
+
+export function isValidPermissionList(list) {
+  return Array.isArray(list) && list.every((p) => typeof p === 'string' && ALL_PERMISSION_SET.has(p));
+}

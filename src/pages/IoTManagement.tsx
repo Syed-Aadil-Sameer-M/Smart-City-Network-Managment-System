@@ -31,7 +31,7 @@ export function IoTManagement() {
     setWards(w ?? []);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { load(); }, []);
 
   const openHistory = async (d: Device) => {
     setSelectedDevice(d);

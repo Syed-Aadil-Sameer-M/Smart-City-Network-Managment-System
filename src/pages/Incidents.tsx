@@ -1,6 +1,6 @@
 import { useEffect, useState, FormEvent } from 'react';
-import { supabase, Incident, IncidentHistoryEntry, Team, Asset, Device } from '../lib/supabase';
-import { Panel, SeverityChip, StatusChip, Loading, ErrorState, EmptyState, DataTable, Modal, Column } from '../components/ui';
+import { supabase, Incident, IncidentHistoryEntry, Team, Asset } from '../lib/supabase';
+import { Panel, SeverityChip, StatusChip, ErrorState, EmptyState, DataTable, Modal, Column } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { AlertTriangle, Clock, History, UserCheck } from 'lucide-react';
 
@@ -12,7 +12,6 @@ export function Incidents() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
-  const [devices, setDevices] = useState<Device[]>([]);
   const [wards, setWards] = useState<Array<{ id: string; ward_number: number; name: string }>>([]);
   const [selected, setSelected] = useState<Incident | null>(null);
   const [history, setHistory] = useState<IncidentHistoryEntry[]>([]);
@@ -30,19 +29,18 @@ export function Incidents() {
     if (e1) setError(e1.message);
     setIncidents(inc ?? []);
 
-    const [t, a, d, w] = await Promise.all([
+    const [t, a, w] = await Promise.all([
       supabase.from('teams').select('*'),
       supabase.from('assets').select('id, asset_code, name'),
-      supabase.from('iot_devices').select('id, device_code, name'),
       supabase.from('wards').select('id, ward_number, name').order('ward_number'),
     ]);
     setTeams(t.data ?? []);
     setAssets((a.data as Asset[]) ?? []);
-    setDevices((d.data as Device[]) ?? []);
     setWards(w.data ?? []);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [statusFilter]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [statusFilter]);
 
   const openDetail = async (inc: Incident) => {
     setSelected(inc);
