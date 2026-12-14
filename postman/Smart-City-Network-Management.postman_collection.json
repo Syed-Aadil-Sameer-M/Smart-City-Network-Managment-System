@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Smart City Network Management System",
-    "description": "API requests for the SCNMS Express server. Import this collection, set baseUrl, then run Auth > Login to save the bearer token. MongoDB's port is configured separately from this API's port.",
+    "description": "API requests for the SCNMS Express server. Set baseUrl, then use the click-through Central-to-North demo folder. Login and metadata requests save the bearer token and demo IDs automatically.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -11,6 +11,12 @@
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:5000" },
     { "key": "token", "value": "" },
+    { "key": "demoPassword", "value": "Demo@1234" },
+    { "key": "demoSourceLogin", "value": "zone_central" },
+    { "key": "demoDestinationLogin", "value": "zone_north" },
+    { "key": "sourceZoneCode", "value": "ZN-CENTRAL" },
+    { "key": "destinationZoneCode", "value": "ZN-NORTH" },
+    { "key": "demoDepartmentCode", "value": "WTR" },
     { "key": "table", "value": "departments" },
     { "key": "recordId", "value": "" },
     { "key": "operationRequestId", "value": "" },
@@ -498,6 +504,260 @@
         {
           "name": "sla-tick",
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/functions/sla-tick" }
+        }
+      ]
+    },
+    {
+      "name": "Operation Request Demo - Click Send in Order",
+      "description": "Runs a seeded Central-to-North demo without manually copying MongoDB IDs. Send each request in order. Login and metadata requests save the token and IDs. Requires the seeded demo accounts and an active Water team in North.",
+      "item": [
+        {
+          "name": "1. Login as Central requester",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{demoSourceLogin}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.token) pm.collectionVariables.set('token', body.token);",
+                "pm.test('Central demo login succeeded', function () { pm.response.to.have.status(200); pm.expect(body.token).to.be.a('string'); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "2. Load demo IDs (Central)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/operation-requests/meta"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const meta = pm.response.json();",
+                "const source = meta.zones.find((item) => item.code === pm.collectionVariables.get('sourceZoneCode'));",
+                "const destination = meta.zones.find((item) => item.code === pm.collectionVariables.get('destinationZoneCode'));",
+                "const department = meta.departments.find((item) => item.code === pm.collectionVariables.get('demoDepartmentCode'));",
+                "if (!source || !destination || !department) throw new Error('Demo zone or department not found. Check the demo code collection variables.');",
+                "pm.collectionVariables.set('sourceZoneId', source.id);",
+                "pm.collectionVariables.set('destinationZoneId', destination.id);",
+                "pm.collectionVariables.set('departmentId', department.id);",
+                "pm.collectionVariables.set('expectedCompletionDate', new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));",
+                "pm.collectionVariables.unset('teamId');",
+                "pm.test('Demo zone and department IDs loaded', function () { pm.response.to.have.status(200); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "3. Send operation request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman demo: pump station inspection\",\n  \"description\": \"Request a response crew to inspect and repair the north pump station.\",\n  \"source_zone_id\": \"{{sourceZoneId}}\",\n  \"source_department_id\": \"{{departmentId}}\",\n  \"destination_zone_id\": \"{{destinationZoneId}}\",\n  \"destination_department_id\": \"{{departmentId}}\",\n  \"category\": \"water_support\",\n  \"priority\": \"high\",\n  \"required_resources\": \"One pump technician and inspection tools\",\n  \"reason\": \"Pump capacity has dropped during a service disruption.\",\n  \"expected_completion_date\": \"{{expectedCompletionDate}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/operation-requests"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.request && body.request.id) pm.collectionVariables.set('operationRequestId', body.request.id);",
+                "pm.test('Operation request created', function () { pm.response.to.have.status(201); pm.expect(body.request.id).to.be.a('string'); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "4. Login as North receiver",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{demoDestinationLogin}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.token) pm.collectionVariables.set('token', body.token);",
+                "pm.test('North demo login succeeded', function () { pm.response.to.have.status(200); pm.expect(body.token).to.be.a('string'); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "5. Load North team ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/operation-requests/meta"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const meta = pm.response.json();",
+                "const team = meta.teams.find((item) => item.department_id === pm.collectionVariables.get('departmentId') && (item.zone_id === pm.collectionVariables.get('destinationZoneId') || (item.zone_id == null && item.ward_id && meta.wards.some((ward) => ward.id === item.ward_id && ward.zone_id === pm.collectionVariables.get('destinationZoneId')))));",
+                "if (!team) throw new Error('No active team found for the destination zone and department. Check GET Request metadata or seed data.');",
+                "pm.collectionVariables.set('teamId', team.id);",
+                "pm.test('Destination team ID loaded', function () { pm.response.to.have.status(200); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "6. Approve request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"notes\":\"Approved for response by North zone.\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/approve"
+          }
+        },
+        {
+          "name": "7. Assign North team",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"team_id\":\"{{teamId}}\",\"notes\":\"Assigned to the North response team.\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/assign"
+          }
+        },
+        {
+          "name": "8. Accept request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"notes\":\"North response team accepted the assignment.\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/accept"
+          }
+        },
+        {
+          "name": "9. Start operation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"notes\":\"Pump inspection work has started.\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/start"
+          }
+        },
+        {
+          "name": "10. Update progress",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"progress_percent\":50,\"notes\":\"Inspection is complete; repairs are underway.\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/progress"
+          }
+        },
+        {
+          "name": "11. Upload demo evidence",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"attachments\":[{\"file_name\":\"pump-inspection.json\",\"mime_type\":\"application/json\",\"data_url\":\"data:application/json;base64,eyJzdGF0dXMiOiJkZW1vLWV2aWRlbmNlIn0=\",\"attachment_type\":\"evidence\"}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/attachments"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.attachments && body.attachments.length) pm.collectionVariables.set('attachmentId', body.attachments[0].id);",
+                "pm.test('Demo evidence uploaded', function () { pm.response.to.have.status(201); pm.expect(body.attachments[0].id).to.be.a('string'); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "12. Mark operation completed",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"notes\":\"Inspection and repair work is complete.\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/complete"
+          }
+        },
+        {
+          "name": "13. Login as Central verifier",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{demoSourceLogin}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const body = pm.response.json();",
+                "if (body.token) pm.collectionVariables.set('token', body.token);",
+                "pm.test('Central verifier login succeeded', function () { pm.response.to.have.status(200); pm.expect(body.token).to.be.a('string'); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "14. Verify completion",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"notes\":\"Central zone verified the completed work.\",\"rating\":5}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/verify"
+          }
+        },
+        {
+          "name": "15. Close request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"notes\":\"Closed after successful verification.\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}/close"
+          }
+        },
+        {
+          "name": "16. View request and history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/operation-requests/{{operationRequestId}}"
+          }
         }
       ]
     },

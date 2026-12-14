@@ -21,3 +21,8 @@ dist-ssr
 *.sln
 *.sw?
 .env
+.env.docker
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
