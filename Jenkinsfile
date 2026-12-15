@@ -47,12 +47,18 @@ pipeline {
       }
     }
 
-    stage('Provision MongoDB for tests') {
-      steps {
-        bat 'terraform -chdir=terraform apply -input=false -auto-approve -var="network_name=%SCNMS_NETWORK_NAME%" -var="mongo_volume_name=%MONGO_VOLUME_NAME%"'
-        bat 'docker compose -p "scnms-ci-%BUILD_NUMBER%" up -d --wait mongodb'
-      }
+    
+stage('Provision MongoDB for tests') {
+  steps {
+    bat 'terraform -chdir=terraform apply -input=false -auto-approve -var="network_name=%SCNMS_NETWORK_NAME%" -var="mongo_volume_name=%MONGO_VOLUME_NAME%"'
+
+    withEnv(['MONGO_PORT=27018']) {
+      bat 'docker compose -p "scnms-ci-%BUILD_NUMBER%" config'
+      bat 'docker compose -p "scnms-ci-%BUILD_NUMBER%" up -d --wait mongodb'
     }
+  }
+}
+
 
     stage('Backend tests') {
       steps {
