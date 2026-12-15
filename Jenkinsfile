@@ -13,6 +13,9 @@ pipeline {
         script {
           env.SCNMS_NETWORK_NAME = "scnms-ci-${env.BUILD_NUMBER}"
           env.MONGO_VOLUME_NAME = "scnms-ci-mongo-${env.BUILD_NUMBER}"
+          env.MONGO_PORT = "27018"
+          env.MONGODB_URI = "mongodb://127.0.0.1:${env.MONGO_PORT}/scnms"
+
           env.JWT_SECRET = bat(
             script: 'node -e "process.stdout.write(require(\'crypto\').randomBytes(32).toString(\'hex\'))"',
             returnStdout: true
